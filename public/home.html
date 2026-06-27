@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>cjpkg-badges</title>
+  <link rel="stylesheet" href="/static/home.css">
+</head>
+<body>
+  <main class="page">
+    <header class="top">
+      <span class="logo">cjpkg<span class="dim">-badges</span></span>
+      <span class="dim meta">// cangjie package badges · README-ready SVG</span>
+    </header>
+
+    <section class="prompt-block">
+      <form id="badge-form" class="prompt" autocomplete="off">
+        <span class="ps1">pkg&gt;</span>
+        <input id="package-name" name="name" placeholder="redis 或 soulsoft::nacos" spellcheck="false" autofocus>
+      </form>
+      <p class="hint">输入仓颉中心仓包名，生成边缘缓存的 SVG badge，直接粘进 README</p>
+    </section>
+
+    <section id="result" class="result" hidden>
+      <div class="metric-bar" role="tablist" aria-label="Badge 类型">
+        <button class="metric is-active" type="button" data-metric="version">version</button>
+        <button class="metric" type="button" data-metric="downloads">downloads</button>
+        <button class="metric" type="button" data-metric="license">license</button>
+        <button class="metric" type="button" data-metric="cangjie">cangjie</button>
+        <button class="metric" type="button" data-metric="size">size</button>
+      </div>
+
+      <div class="preview">
+        <span class="preview-label">$ render --metric=<span id="metric-name">version</span></span>
+        <div id="preview" class="preview-img"></div>
+        <span id="status" class="status dim"></span>
+      </div>
+
+      <div class="snippets">
+        <div class="snippet">
+          <div class="snippet-head"><span class="dim">markdown</span><button class="copy" type="button" data-target="markdown-code">copy</button></div>
+          <pre><code id="markdown-code"></code></pre>
+        </div>
+        <div class="snippet">
+          <div class="snippet-head"><span class="dim">html</span><button class="copy" type="button" data-target="html-code">copy</button></div>
+          <pre><code id="html-code"></code></pre>
+        </div>
+        <div class="snippet">
+          <div class="snippet-head"><span class="dim">url</span><button class="copy" type="button" data-target="url-code">copy</button></div>
+          <pre><code id="url-code"></code></pre>
+        </div>
+      </div>
+
+      <dl class="facts" id="facts"></dl>
+    </section>
+
+    <footer class="foot dim">
+      // cached at the edge · /badge/:name/:metric · data from pkg.cangjie-lang.cn
+    </footer>
+  </main>
+  <script src="/static/home.js" defer></script>
+</body>
+</html>

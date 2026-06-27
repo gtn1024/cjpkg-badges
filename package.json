@@ -1,0 +1,18 @@
+{
+  "name": "cjpkg-badges",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "hono": "^4.12.27"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260626.1",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.105.0"
+  }
+}
