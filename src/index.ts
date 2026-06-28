@@ -215,11 +215,12 @@ function getDefaultCache() {
 
 async function trackBadgeView(c: Context<{ Bindings: Env }>, next: Next) {
   const { name, metric } = parseBadgePath(c.req.path)
-  if (name && metric && c.env.BADGE_ANALYTICS) {
+  const normalized = name ? normalizePackageName(name) : ''
+  if (normalized && metric && c.env.BADGE_ANALYTICS) {
     try {
       c.env.BADGE_ANALYTICS.writeDataPoint({
-        blobs: [name, metric],
-        indexes: [name],
+        blobs: [normalized, metric],
+        indexes: [normalized],
       })
     } catch {
       // 埋点失败不影响主请求
