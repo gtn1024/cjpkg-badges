@@ -11,5 +11,8 @@
   },
   "observability": {
     "enabled": true
-  }
+  },
+  "analytics_engine_datasets": [
+    { "binding": "BADGE_ANALYTICS", "dataset": "cjpkg_badge_views" }
+  ]
 }

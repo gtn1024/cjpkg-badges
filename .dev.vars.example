@@ -1,0 +1,9 @@
+# Analytics Engine 查询凭据（本地开发用）
+# 复制为 .dev.vars 填入真实值；生产环境请用 `wrangler secret put` 配置
+# 获取步骤见 README 或 https://developers.cloudflare.com/analytics/analytics-engine/sql-api/#authentication
+
+# Cloudflare Account ID（32 位十六进制）
+ACCOUNT_ID=
+
+# Analytics API Token（需要 Account Analytics: Read 权限）
+ANALYTICS_TOKEN=

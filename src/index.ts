@@ -5,7 +5,11 @@ import type { Context, Next } from 'hono'
 const CJPkgApi = 'https://pkg.cangjie-lang.cn/v1/artifact'
 const SuccessCache = 'public, max-age=7200, stale-while-revalidate=86400'
 const ShortCache = 'public, max-age=300, stale-while-revalidate=3600'
+const PopularCache = 'public, max-age=30, stale-while-revalidate=300'
 const NoStore = 'no-store'
+const AnalyticsSqlApi = 'https://api.cloudflare.com/client/v4/accounts'
+const PopularWindow = "INTERVAL '7' DAY"
+const PopularLimit = 10
 
 type CJPkgSearchResponse = {
   code: number
@@ -91,13 +95,25 @@ type BadgeMetric = 'version' | 'downloads' | 'license' | 'cangjie' | 'size'
 
 type Env = {
   ASSETS: Fetcher
+  BADGE_ANALYTICS: AnalyticsEngineDataset
+  ACCOUNT_ID?: string
+  ANALYTICS_TOKEN?: string
 }
+
+type PopularBadge = { name: string; views: number }
 
 const app = new Hono<{ Bindings: Env }>()
 
 function serveHome(c: Context<{ Bindings: Env }>) {
   return c.env.ASSETS.fetch(new Request(new URL('/home.html', c.req.url)))
 }
+
+app.use('/badge/*', trackBadgeView)
+app.use('/version/*', trackBadgeView)
+app.use('/downloads/*', trackBadgeView)
+app.use('/license/*', trackBadgeView)
+app.use('/cangjie/*', trackBadgeView)
+app.use('/size/*', trackBadgeView)
 
 app.use('/api/*', edgeCache)
 app.use('/badge/*', edgeCache)
@@ -146,6 +162,15 @@ app.get('/api/search', async (c) => {
   return c.json({ results: response.data.results.map(toSearchSuggestion) }, 200, cacheHeaders(SuccessCache))
 })
 
+app.get('/api/popular', async (c) => {
+  const result = await fetchPopularBadges(c.env)
+  if (!result.ok) {
+    return c.json({ error: result.error, results: [] }, result.status, cacheHeaders(ShortCache))
+  }
+
+  return c.json({ results: result.data, window: '7d' }, 200, cacheHeaders(PopularCache))
+})
+
 app.get('/badge/:name/:metric', async (c) => {
   return renderPackageBadge(c, c.req.param('name'), c.req.param('metric'))
 })
@@ -186,6 +211,37 @@ async function edgeCache(c: Context, next: Next) {
 
 function getDefaultCache() {
   return (caches as CacheStorage & { default: Cache }).default
+}
+
+async function trackBadgeView(c: Context<{ Bindings: Env }>, next: Next) {
+  const { name, metric } = parseBadgePath(c.req.path)
+  if (name && metric && c.env.BADGE_ANALYTICS) {
+    try {
+      c.env.BADGE_ANALYTICS.writeDataPoint({
+        blobs: [name, metric],
+        indexes: [name],
+      })
+    } catch {
+      // 埋点失败不影响主请求
+    }
+  }
+  await next()
+}
+
+function parseBadgePath(path: string): { name: string | null; metric: BadgeMetric | null } {
+  const segments = path.split('/').filter(Boolean)
+  if (segments.length < 2) return { name: null, metric: null }
+
+  const [prefix, ...rest] = segments
+  if (prefix === 'badge') {
+    return { name: rest[0] ?? null, metric: normalizeMetric(rest[1] ?? '') }
+  }
+
+  if (prefix === 'version' || prefix === 'downloads' || prefix === 'license' || prefix === 'cangjie' || prefix === 'size') {
+    return { name: rest[0] ?? null, metric: prefix }
+  }
+
+  return { name: null, metric: null }
 }
 
 async function renderPackageBadge(c: Context, rawName: string, rawMetric: string) {
@@ -262,6 +318,38 @@ async function fetchJson<T>(url: URL): Promise<T> {
   }
 
   return response.json<T>()
+}
+
+async function fetchPopularBadges(env: Env): Promise<
+  | { ok: true; data: PopularBadge[] }
+  | { ok: false; status: 502; error: string }
+> {
+  if (!env.ACCOUNT_ID || !env.ANALYTICS_TOKEN) {
+    return { ok: false, status: 502, error: 'analytics not configured' }
+  }
+
+  const query = `SELECT blob1 AS name, SUM(_sample_interval) AS views FROM cjpkg_badge_views WHERE timestamp > NOW() - ${PopularWindow} GROUP BY blob1 ORDER BY views DESC LIMIT ${PopularLimit}`
+
+  try {
+    const response = await fetch(`${AnalyticsSqlApi}/${env.ACCOUNT_ID}/analytics_engine/sql`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.ANALYTICS_TOKEN}` },
+      body: query,
+    })
+
+    if (!response.ok) {
+      return { ok: false, status: 502, error: `analytics query failed: ${response.status}` }
+    }
+
+    const json = await response.json<{ data?: Array<{ name: unknown; views: unknown }> }>()
+    const data = (json.data ?? [])
+      .map((row) => ({ name: String(row.name ?? ''), views: Number(row.views ?? 0) }))
+      .filter((row) => row.name.length > 0 && row.views > 0)
+
+    return { ok: true, data }
+  } catch {
+    return { ok: false, status: 502, error: 'analytics query unavailable' }
+  }
 }
 
 function mergePackageInfo(metadata: CJPkgMetadata, search: CJPkgSearchResult | null): PackageInfo {

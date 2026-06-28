@@ -105,3 +105,44 @@ if (initial) {
   input.value = initial;
   loadPackage(initial);
 }
+
+function formatViews(n) {
+  if (n < 1000) return String(n);
+  if (n < 1_000_000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k';
+  return (n / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'm';
+}
+
+async function loadPopular() {
+  const section = document.getElementById('popular');
+  const list = document.getElementById('popular-list');
+  if (!section || !list) return;
+
+  try {
+    const res = await fetch('/api/popular');
+    if (!res.ok) return;
+    const data = await res.json();
+    const items = Array.isArray(data.results) ? data.results : [];
+    if (items.length === 0) return;
+
+    list.innerHTML = items.map((item) => {
+      const href = '/package/' + encodeURIComponent(item.name);
+      return '<li><a class="popular-name" href="' + href + '">' + esc(item.name) + '</a><span class="popular-views">' + formatViews(item.views) + '</span></li>';
+    }).join('');
+
+    list.querySelectorAll('.popular-name').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        const name = decodeURIComponent(a.getAttribute('href').split('/package/')[1]);
+        input.value = name;
+        loadPackage(name);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    section.hidden = false;
+  } catch {
+    // 静默失败，保持隐藏
+  }
+}
+
+loadPopular();
