@@ -13,8 +13,14 @@ function packageFromPath() {
   return m ? decodeURIComponent(m[1]) : '';
 }
 
+const PKG_SITE = 'https://pkg.cangjie-lang.cn/package/';
+
 function badgeUrl(name, metric) {
   return new URL('/badge/' + encodeURIComponent(name) + '/' + metric, location.origin).toString();
+}
+
+function packageSiteUrl(name) {
+  return PKG_SITE + encodeURIComponent(name);
 }
 
 function esc(s) {
@@ -22,8 +28,10 @@ function esc(s) {
 }
 
 function renderSnippets(url, name) {
-  document.getElementById('markdown-code').textContent = '![' + name + ' ' + activeMetric + '](' + url + ')';
-  document.getElementById('html-code').textContent = '<img src="' + url + '" alt="' + name + ' ' + activeMetric + ' badge">';
+  const alt = name + ' ' + activeMetric;
+  const siteUrl = packageSiteUrl(name);
+  document.getElementById('markdown-code').textContent = '[![' + alt + '](' + url + ')](' + siteUrl + ')';
+  document.getElementById('html-code').textContent = '<a href="' + siteUrl + '"><img src="' + url + '" alt="' + alt + ' badge"></a>';
   document.getElementById('url-code').textContent = url;
 }
 

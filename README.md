@@ -32,7 +32,7 @@ pnpm dev
 示例：
 
 ```markdown
-![redis version](https://badge.awesomecangjie.com/badge/redis/version)
+[![redis version](https://badge.awesomecangjie.com/badge/redis/version)](https://pkg.cangjie-lang.cn/package/redis)
 ```
 
 ## 缓存
